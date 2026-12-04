@@ -76,18 +76,48 @@ def start_conversation():
 def answer_consent(request: ConsentRequest):
     conversation = get_session(request.session_id)
 
-    return conversation.answer_consent(request.accepted)
+    try:
+        return conversation.answer_consent(request.accepted)
+    
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
 
 
 @app.post("/conversation/message")
 def submit_message(request: MessageRequest):
     conversation = get_session(request.session_id)
 
-    return conversation.submit_message(request.transcript)
+    try:
+        return conversation.submit_message(request.transcript)
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Le serveur d'analyse est temporairement indisponible."
+                "Veuillez réessayer."
+            )
+        )
 
 
 @app.post("/conversation/confirm")
 def confirm_message(request: ConfirmationRequest):
     conversation = get_session(request.session_id)
 
-    return conversation.confirm_message(request.confirmed)
+    try:
+        return conversation.confirm_message(request.confirmed)
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )

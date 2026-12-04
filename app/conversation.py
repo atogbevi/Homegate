@@ -60,10 +60,13 @@ class Conversation:
         if not transcript.strip():
             raise ValueError("Le message ne peut pas être vide")
         
-        self.transcript = transcript
 
         # Résumé de la trancription du message par le LLM
-        self.summary = analyze_message(transcript)
+        summary = analyze_message(transcript)
+
+        self.transcript = transcript
+        self.summary = summary
+       
 
         summary_text = (
             f"Votre nom : {self.summary['visitor_name'] or 'Non renseigné'}.\n"
