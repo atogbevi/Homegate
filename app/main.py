@@ -3,6 +3,8 @@ from uuid import uuid4
 from pydantic import BaseModel
 from fastapi import FastAPI, HTTPException
 from app.conversation import Conversation, ConversationState
+from app.database import engine, Base
+from app import models
 
 
 app = FastAPI(
@@ -10,6 +12,8 @@ app = FastAPI(
     description="Smart Visitor Reception System",
     version="0.2.0"
 )
+
+Base.metadata.create_all(bind=engine)
 
 # Stockage temporaire des conversations
 sessions: dict[str, Conversation] = {}
