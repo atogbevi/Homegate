@@ -1,4 +1,3 @@
-from time import timezone
 from app.llm import analyze_message
 from enum import Enum
 from datetime import datetime, timezone
@@ -22,9 +21,10 @@ class Conversation:
         self.last_activity = datetime.now(timezone.utc)
 
     def start(self):
-        self.update_activity()
         if self.state != ConversationState.IDLE:
             raise ValueError("Une conversation est déjà en cours")
+        
+        self.update_activity()
         self.state = ConversationState.AWAITING_CONSENT
 
         return {
@@ -38,9 +38,10 @@ class Conversation:
         }
     
     def answer_consent(self, accepted: bool):
-        self.update_activity()
         if self.state != ConversationState.AWAITING_CONSENT:
             raise ValueError("Réponse attendue")
+
+        self.update_activity()
 
         if accepted:
             self.state = ConversationState.AWAITING_MESSAGE
@@ -62,7 +63,6 @@ class Conversation:
         }
     
     def submit_message(self, transcript: str):
-        self.update_activity()
         if self.state != ConversationState.AWAITING_MESSAGE:
             raise ValueError("Le système n'attend pas de message")
         
@@ -72,6 +72,7 @@ class Conversation:
 
         # Résumé de la trancription du message par le LLM
         summary = analyze_message(transcript)
+        self.update_activity()
 
         self.transcript = transcript
         self.summary = summary
@@ -94,9 +95,10 @@ class Conversation:
         }
 
     def confirm_message(self, confirmed: bool):
-        self.update_activity()
         if self.state != ConversationState.AWAITING_CONFIRMATION:
             raise ValueError("Aucune confirmation n'est attendue.")
+
+        self.update_activity()
 
         if confirmed:
             self.state = ConversationState.COMPLETED
@@ -114,3 +116,7 @@ class Conversation:
             "state": self.state,
             "message": message
         }
+
+    def is_expired(self, timeout_minutes: int = 30):
+        elapsed_time = datetime.now(timezone.utc) - self.last_activity
+        return elapsed_time.total_seconds() > timeout_minutes * 60
