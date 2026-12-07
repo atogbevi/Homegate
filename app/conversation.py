@@ -1,5 +1,7 @@
+from time import timezone
 from app.llm import analyze_message
 from enum import Enum
+from datetime import datetime, timezone
 
 class ConversationState(str,Enum):
     IDLE = "idle"
@@ -14,8 +16,13 @@ class Conversation:
         self.state = ConversationState.IDLE
         self.transcript = None
         self.summary = None
+        self.last_activity = datetime.now(timezone.utc)
+
+    def update_activity(self):
+        self.last_activity = datetime.now(timezone.utc)
 
     def start(self):
+        self.update_activity()
         if self.state != ConversationState.IDLE:
             raise ValueError("Une conversation est déjà en cours")
         self.state = ConversationState.AWAITING_CONSENT
@@ -31,6 +38,7 @@ class Conversation:
         }
     
     def answer_consent(self, accepted: bool):
+        self.update_activity()
         if self.state != ConversationState.AWAITING_CONSENT:
             raise ValueError("Réponse attendue")
 
@@ -54,6 +62,7 @@ class Conversation:
         }
     
     def submit_message(self, transcript: str):
+        self.update_activity()
         if self.state != ConversationState.AWAITING_MESSAGE:
             raise ValueError("Le système n'attend pas de message")
         
@@ -85,6 +94,7 @@ class Conversation:
         }
 
     def confirm_message(self, confirmed: bool):
+        self.update_activity()
         if self.state != ConversationState.AWAITING_CONFIRMATION:
             raise ValueError("Aucune confirmation n'est attendue.")
 
