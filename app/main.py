@@ -1,10 +1,8 @@
 
 from uuid import uuid4
-
-from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-
-from app.conversation import Conversation
+from fastapi import FastAPI, HTTPException
+from app.conversation import Conversation, ConversationState
 
 
 app = FastAPI(
@@ -40,10 +38,18 @@ def get_session(session_id: str):
             status_code=404,
             detail="Conversation introuvable."
         )
+    if conversation.is_expired(timeout_minutes=30):
+        del sessions[session_id]
+
+        raise HTTPException(
+            status_code=410,
+            detail="Cette conversation a expirée. Veuillez recommencer."
+        )
 
     return conversation
 
 
+# Endpoint de test
 @app.get("/")
 def home():
     return {
@@ -52,11 +58,13 @@ def home():
     }
 
 
+# Endpoint de vérification de la santé du serveur
 @app.get("/health")
 def health_check():
     return {"status": "healthy"}
 
 
+# Endpoint de démarrage de la conversation
 @app.post("/conversation/start")
 def start_conversation():
     session_id = str(uuid4())
@@ -72,20 +80,20 @@ def start_conversation():
     }
 
 
+# Endpoint de réponse à la demande de consentement
 @app.post("/conversation/consent")
 def answer_consent(request: ConsentRequest):
     conversation = get_session(request.session_id)
 
-    try:
-        return conversation.answer_consent(request.accepted)
+    result = conversation.answer_consent(request.accepted)
+
+    if conversation.state == ConversationState.DECLINED:
+        del sessions[request.session_id]
     
-    except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+    return result
 
 
+# Endpoint de soumission du message
 @app.post("/conversation/message")
 def submit_message(request: MessageRequest):
     conversation = get_session(request.session_id)
@@ -109,15 +117,16 @@ def submit_message(request: MessageRequest):
         )
 
 
+# Endpoint de confirmation du message
 @app.post("/conversation/confirm")
 def confirm_message(request: ConfirmationRequest):
     conversation = get_session(request.session_id)
 
-    try:
-        return conversation.confirm_message(request.confirmed)
+    result = conversation.confirm_message(request.confirmed)
 
-    except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+    if conversation.state == ConversationState.COMPLETED:
+        del sessions[request.session_id]
+    
+    return result
+
+    
