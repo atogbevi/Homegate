@@ -38,7 +38,7 @@ def get_session(session_id: str):
             status_code=404,
             detail="Conversation introuvable."
         )
-    if conversation.is_expired(timeout_minutes=30):
+    if conversation.is_expired(timeout_minutes=10):
         del sessions[session_id]
 
         raise HTTPException(

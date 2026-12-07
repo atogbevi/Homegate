@@ -117,6 +117,6 @@ class Conversation:
             "message": message
         }
 
-    def is_expired(self, timeout_minutes: int = 30):
+    def is_expired(self, timeout_minutes: int = 10):
         elapsed_time = datetime.now(timezone.utc) - self.last_activity
         return elapsed_time.total_seconds() > timeout_minutes * 60
