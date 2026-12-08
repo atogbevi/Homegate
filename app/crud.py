@@ -18,7 +18,7 @@ def create_visit(db: Session, visit_data: dict, transcript: str):
     return visit
 
 # Récupération des visites
-def get_visit(db:Session):
+def get_visits(db:Session):
     return (
         db.query(Visit)
         .order_by(Visit.created_at.desc())

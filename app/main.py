@@ -7,7 +7,8 @@ from app.database import engine, Base
 from app import models
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.crud import create_visit, get_visit
+from app.crud import create_visit, get_visits
+from app.schema import VisitResponse
 
 
 app = FastAPI(
@@ -164,6 +165,6 @@ def confirm_message(
     return result
 
 # Endpoint de récupération des visites
-@app.get("/visits")
-def get_visits(db: Session = Depends(get_db)):
-    return get_visit(db)
+@app.get("/visits", response_model=list[VisitResponse])
+def list_visits(db: Session = Depends(get_db)):
+    return get_visits(db)
