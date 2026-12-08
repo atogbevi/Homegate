@@ -1,10 +1,13 @@
 
 from uuid import uuid4
 from pydantic import BaseModel
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from app.conversation import Conversation, ConversationState
 from app.database import engine, Base
 from app import models
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app.crud import create_visit
 
 
 app = FastAPI(
@@ -123,13 +126,40 @@ def submit_message(request: MessageRequest):
 
 # Endpoint de confirmation du message
 @app.post("/conversation/confirm")
-def confirm_message(request: ConfirmationRequest):
+def confirm_message(
+    request: ConfirmationRequest,
+    db: Session = Depends(get_db)
+):
+
     conversation = get_session(request.session_id)
 
-    result = conversation.confirm_message(request.confirmed)
+    try:
+        result = conversation.confirm_message(request.confirmed)
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
 
     if conversation.state == ConversationState.COMPLETED:
+        try:
+            visit = create_visit(
+                db=db,
+                visit_data=conversation.summary,
+                transcript=conversation.transcript
+            )
+        
+        except Exception:
+            db.rollback()
+            raise HTTPException(
+                status_code=500,
+                detail="Impossible d'enregistrer la visite."
+            )
+
         del sessions[request.session_id]
+
+        result["visit_id"] = visit.id
     
     return result
 
