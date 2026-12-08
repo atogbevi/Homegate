@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from app.models import Visit
 
+# Création d'une visite
 def create_visit(db: Session, visit_data: dict, transcript: str):
     visit = Visit(
         visitor_name=visit_data["visitor_name"],
@@ -15,3 +16,11 @@ def create_visit(db: Session, visit_data: dict, transcript: str):
     db.refresh(visit)
 
     return visit
+
+# Récupération des visites
+def get_visit(db:Session):
+    return (
+        db.query(Visit)
+        .order_by(Visit.created_at.desc())
+        .all()
+    )
