@@ -1,7 +1,13 @@
+import chunk
+import os
+import tempfile
 
 from uuid import uuid4
+from av.error import InvalidDataError
 from pydantic import BaseModel
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, UploadFile, Depends, File
+from pathlib import Path
+
 from app.conversation import Conversation, ConversationState
 from app.database import engine, Base
 from app import models
@@ -9,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.crud import create_visit, get_visits
 from app.schema import VisitResponse
+from app.sst import transcribe_audio
 
 
 app = FastAPI(
@@ -168,3 +175,57 @@ def confirm_message(
 @app.get("/visits", response_model=list[VisitResponse])
 def list_visits(db: Session = Depends(get_db)):
     return get_visits(db)
+
+
+# Endpoint de transcription de l'audio
+@app.post("/speech/transcribe")
+async def transcribe_speech(file: UploadFile = File(...)):
+    if not file.content_type or not file.content_type.startswith("audio/"):
+        raise HTTPException(
+            status_code=400,
+            detail= 'Le fichier envoyé doit être un fichier audio.'
+        )
+
+    suffix = Path(file.filename or "recording.wav").suffix or ".wavwith"
+    temp_path = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            delete=False,
+            suffix=suffix,
+        ) as temp_file:
+            temp_path = temp_file.name
+
+            while chunk := await file.read(1024 * 1024):
+                temp_file.write(chunk)
+        
+        result = transcribe_audio(temp_path)
+
+        if not result["transcript"].strip():
+            raise HTTPException(
+                status_code=400,
+                detail= "Aucune parole n'a été détectée."
+            )
+        
+        return result
+
+    except HTTPException:
+        raise
+
+    except InvalidDataError:
+        raise HTTPException(
+            status_code=400,
+            detail= "L'enregistrement audio est vide ou invalide."
+        )
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail= "Impossible de transcrire cet enregistrement."
+        )
+    
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            os.remove(temp_path)
+
+        file.file.close()
