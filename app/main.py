@@ -7,6 +7,8 @@ from av.error import InvalidDataError
 from pydantic import BaseModel
 from fastapi import FastAPI, HTTPException, UploadFile, Depends, File
 from pathlib import Path
+from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 
 from app.conversation import Conversation, ConversationState
 from app.database import engine, Base
@@ -16,6 +18,8 @@ from app.database import get_db
 from app.crud import create_visit, get_visits
 from app.schema import VisitResponse
 from app.sst import transcribe_audio
+from app.tts import synthesize_speech
+from app.schema import SpeechRequest
 
 
 app = FastAPI(
@@ -229,3 +233,45 @@ async def transcribe_speech(file: UploadFile = File(...)):
             os.remove(temp_path)
 
         file.file.close()
+
+
+# Endpoint de synthèse vocale
+@app.post("/speech/synthesize")
+def synthetize_speech_endpoint(request: SpeechRequest):
+    text = request.text.strip()
+
+    if not text:
+        raise HTTPException(
+            status_code=422,
+            detail= "Le texte à prononcer ne peut pas être vide"
+        )
+    
+     # Créer un fichier audio temporaire
+    temp_file = tempfile.NamedTemporaryFile(
+        suffix=".wav",
+        delete=False
+    )
+
+    temp_path = temp_file.name
+    temp_file.close()
+
+    try:
+        # Générer l'audio
+        synthesize_speech(text, temp_path)
+
+        # Retourner le fichier audio
+        return FileResponse(
+            path=temp_path,
+            media_type="audio/wav",
+            filename="kora.wav",
+            background=BackgroundTask(os.remove, temp_path)
+        )
+
+    except Exception:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+
+        raise HTTPException(
+            status_code=500,
+            detail="Impossible de générer la réponse audio."
+        )

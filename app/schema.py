@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 class VisitResponse(BaseModel):
     id: int
@@ -11,3 +11,6 @@ class VisitResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class SpeechRequest(BaseModel):
+    text: str = Field(min_length=1)
