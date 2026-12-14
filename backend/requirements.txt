@@ -1,0 +1,17 @@
+# API
+fastapi
+uvicorn[standard]
+pydantic
+python-multipart
+
+# Data
+sqlalchemy
+python-dotenv
+
+# LLM
+google-genai
+
+# Audio, transcription et synthèse
+faster-whisper==1.2.1
+av==18.1.0
+piper-tts==1.9.0
