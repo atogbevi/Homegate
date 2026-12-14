@@ -1,7 +1,7 @@
 from app.llm import analyze_message
 from datetime import datetime, timedelta, timezone
 from app.conversation import Conversation
-from app.sst import transcribe_audio
+from app.stt import transcribe_audio
 
 # Test de la fonction analyze_message
 
