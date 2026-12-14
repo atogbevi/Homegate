@@ -1,4 +1,3 @@
-import chunk
 import os
 import tempfile
 
@@ -16,10 +15,10 @@ from app import models
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.crud import create_visit, get_visits
-from app.schema import VisitResponse
-from app.sst import transcribe_audio
+from app.schemas import VisitResponse
+from app.stt import transcribe_audio
 from app.tts import synthesize_speech
-from app.schema import SpeechRequest
+from app.schemas import SpeechRequest
 
 
 app = FastAPI(
@@ -190,7 +189,7 @@ async def transcribe_speech(file: UploadFile = File(...)):
             detail= 'Le fichier envoyé doit être un fichier audio.'
         )
 
-    suffix = Path(file.filename or "recording.wav").suffix or ".wavwith"
+    suffix = Path(file.filename or "recording.wav").suffix or ".wav"
     temp_path = None
 
     try:
