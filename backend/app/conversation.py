@@ -31,8 +31,8 @@ class Conversation:
             "state": self.state,
             "message": (
                 "Bonjour, je suis Kora, bienvenue. "
-                "Les occupants ne sont malheureusement "
-                "pas disponibles. Souhaitez-vous leur "
+                "Les occupants de la maison ne sont malheureusement "
+                "pas présents actuellement. Souhaitez-vous leur "
                 "laisser un message ?"
             )
         }
@@ -54,7 +54,7 @@ class Conversation:
             self.state = ConversationState.DECLINED
             message = (
                 "Je comprends. Merci beaucoup pour votre visite."
-                "N'hésitez pas à repasser plus tard ou à appeler les occupants."
+                "N'hésitez pas à repasser plus tard ou à appeler les occupants. "
                 "À bientôt !"
             )
         return {
@@ -86,22 +86,6 @@ class Conversation:
             "summary": self.summary
         }
        
-
-        # summary_text = (
-        #     f"Votre nom : {self.summary['visitor_name'] or 'Non renseigné'}.\n"
-        #     f"Personne recherchée : {self.summary['target_resident'] or 'Non renseignée'}.\n"
-        #     f"Motif : {self.summary['visit_reason'] or 'Non renseigné'}.\n"
-        #     f"Message : {self.summary['message'] or 'Aucun message complémentaire'}."
-        # )
-
-        # self.state = ConversationState.AWAITING_CONFIRMATION
-
-        # return {
-        #     "state": self.state,
-        #     "message": "Voici ce que j'ai compris : \n" + summary_text,
-        #     "transcript": self.transcript,
-        #     "summary": self.summary
-        # }
 
     def confirm_message(self, confirmed: bool):
         if self.state != ConversationState.AWAITING_CONFIRMATION:
