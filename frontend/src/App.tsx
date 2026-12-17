@@ -118,6 +118,123 @@ function App() {
     }
   };
 
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const [isRecording, setIsRecording] = useState(false);
+  
+  // Fonction pour gérer l'enregistrement audio
+  const processRecording = async (audioBlob: Blob) => {
+    if (!sessionId) return;
+  
+    setIsConnecting(true);
+  
+    try {
+      // 1. Transcription avec Whisper
+      const transcription = await audioService.transcribe(audioBlob);
+  
+      if (!transcription.transcript.trim()) {
+        setKoraMessage("Je n'ai pas réussi à comprendre votre message. Veuillez réessayer.");
+        return;
+      }
+  
+      console.log("Transcription :", transcription.transcript);
+  
+      // 2. Analyse avec Gemini
+      const response = await conversationService.submitMessage(
+        sessionId,
+        transcription.transcript
+      );
+  
+      setConversationState(response.state);
+  
+      // 3. Résumé préparé par Gemini
+      const summary = response.summary.spoken_summary;
+  
+      setKoraMessage(summary);
+  
+      // 4. Kora prononce le résumé
+      await speakMessage(summary);
+  
+    } catch (error) {
+      console.error("Erreur lors du traitement du message :", error);
+  
+      setKoraMessage(
+        "Une erreur est survenue lors du traitement de votre message. Veuillez réessayer."
+      );
+    } finally {
+      setIsConnecting(false);
+    }
+  };
+
+  // Fonction de démarrage de l'enregistrement audio
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+      });
+  
+      const mimeType = [
+        "audio/webm;codecs=opus",
+        "audio/ogg;codecs=opus",
+      ].find((type) => MediaRecorder.isTypeSupported(type));
+  
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+  
+      audioChunksRef.current = [];
+  
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+  
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, {
+          type: recorder.mimeType || "audio/webm",
+        });
+  
+        stream.getTracks().forEach((track) => track.stop());
+  
+        setIsRecording(false);
+  
+        if (audioBlob.size === 0) {
+          setKoraMessage("Aucun audio n'a été enregistré. Veuillez réessayer.");
+          return;
+        }
+  
+        await processRecording(audioBlob);
+      };
+  
+      recorder.onerror = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        setIsRecording(false);
+        setKoraMessage("Une erreur est survenue pendant l'enregistrement.");
+      };
+  
+      mediaRecorderRef.current = recorder;
+  
+      recorder.start(250);
+      setIsRecording(true);
+      setKoraMessage("Je vous écoute...");
+    } catch (error) {
+      console.error("Impossible d'accéder au microphone :", error);
+      setKoraMessage(
+        "Impossible d'accéder au microphone. Vérifiez les autorisations de votre navigateur."
+      );
+    }
+  };
+
+  // Fonction d'arrêt de l'enregistrement audio
+  const stopRecording = () => {
+    const recorder = mediaRecorderRef.current;
+  
+    if (recorder && recorder.state === "recording") {
+      recorder.stop();
+    }
+  };
+
   return (
     <main className="flex flex-col min-h-screen items-center justify-center overflow-hidden bg-[#FFF7ED]">
       <div className="doorbell-float w-[min(52vw,20rem,62vh)]">
@@ -194,6 +311,53 @@ function App() {
             </button>
           </div>
       )}
+      {conversationState === "awaiting_message" &&
+        !isSpeaking &&
+        !isConnecting && (
+          <div className="mt-8 flex flex-col items-center gap-4">
+
+            {!isRecording ? 
+              (
+                <button
+                  type="button"
+                  onClick={startRecording}
+                  className="rounded-full bg-orange-500 px-8 py-3 font-semibold text-white transition-colors hover:bg-orange-600">
+                  
+                  Commencer à parler
+                </button>
+              ) : 
+              (
+                <button
+                  type="button"
+                  onClick={stopRecording}
+                  className="rounded-full bg-red-500 px-8 py-3 font-semibold text-white transition-colors hover:bg-red-600"
+                  >
+                  Arrêter l'enregistrement
+                </button>
+              )
+            } 
+
+          </div>
+      )}
+
+      {
+        conversationState === "awaiting_confirmation" &&(
+          <div className="mt-8 flex items-center gap-4">
+            <button
+              className="rounded-full bg-orange-500 px-8 py-3 font-semibold text-white transition-colors hover:bg-orange-600"
+              >
+              Oui
+            </button>
+
+            <button
+              className="rounded-full border border-orange-500 px-8 py-3 font-semibold text-orange-700 transition-colors hover:bg-orange-100"
+              >
+              Non
+            </button>
+          </div>
+        )
+      }
+      
     </main>
   );
 }
