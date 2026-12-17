@@ -16,7 +16,41 @@ function App() {
   const koraAudioRef = useRef<HTMLAudioElement | null>(null)
   const [isSpeaking, setIsSpeaking] = useState(false)
 
+  const [conversationState, setConversationState] = useState<string | null>(null);
+  
 
+  // Fonction pour faire parler Kora
+  const speakMessage = async (message: string) => {
+    try {
+      const audioBlob = await audioService.synthesize(message);
+      const audioUrl = URL.createObjectURL(audioBlob);
+  
+      const koraAudio = new Audio(audioUrl);
+      koraAudioRef.current = koraAudio;
+  
+      const cleanup = () => {
+        URL.revokeObjectURL(audioUrl);
+        koraAudioRef.current = null;
+        setIsSpeaking(false);
+      };
+  
+      koraAudio.onended = cleanup;
+  
+      koraAudio.onerror = () => {
+        cleanup();
+        console.error("Erreur lors de la lecture de la voix de Kora.");
+      };
+      setIsConnecting(false)
+      setIsSpeaking(true)
+      await koraAudio.play();
+      
+    } catch (error) {
+      console.error("Impossible de faire parler Kora :", error);
+      setIsSpeaking(false);
+    }
+  };
+
+  // Fonction pour gérer le clic sur la sonnette
   const handleRing = async () => {
     if (isRinging || isConnecting || isSpeaking) return
     setIsRinging(true);
@@ -34,33 +68,12 @@ function App() {
             const response = await conversationService.start()
           
             setSessionId(response.session_id)
+            setConversationState(response.state)
             setKoraMessage(response.message)
           
             // Génération de la voix de Kora
-            const audioBlob = await audioService.synthesize(response.message)
-            const audioUrl = URL.createObjectURL(audioBlob)
-          
-            const koraAudio = new Audio(audioUrl)
-            koraAudioRef.current = koraAudio
-          
-            koraAudio.onended = () => {
-              URL.revokeObjectURL(audioUrl)
-              koraAudioRef.current = null
-              setIsSpeaking(false)
-            }
-          
-            koraAudio.onerror = () => {
-              URL.revokeObjectURL(audioUrl)
-              koraAudioRef.current = null
-              setIsSpeaking(false)
-              console.error("Erreur lors de la lecture de la voix de Kora.")
-            }
-          
-            setIsConnecting(false)
-            setIsSpeaking(true)
-          
-            await koraAudio.play()
-          
+            await speakMessage(response.message)
+                    
           } catch (error) {
             console.error("Erreur pendant le démarrage de Kora :", error)
             setKoraMessage("Une erreur est survenue. Veuillez réessayer.")
@@ -78,6 +91,30 @@ function App() {
     } catch (error) {
       console.error("Impossible de lire la sonnette :", error);
       setIsRinging(false);
+    }
+  };
+
+  // Fonction pour gérer le consentement de l'utilisateur
+  const handleConsent = async (accepted: boolean) => {
+    if (!sessionId || isConnecting || isSpeaking) return;
+  
+    setIsConnecting(true);
+  
+    try {
+      const response = await conversationService.answerConsent(
+        sessionId,
+        accepted
+      );
+  
+      setConversationState(response.state);
+      setKoraMessage(response.message);
+  
+      await speakMessage(response.message);
+    } catch (error) {
+      console.error("Erreur lors de l'envoi du consentement :", error);
+      setKoraMessage("Une erreur est survenue. Veuillez réessayer.");
+    } finally {
+      setIsConnecting(false);
     }
   };
 
@@ -103,7 +140,10 @@ function App() {
                 values={`${innerRingA};${innerRingB};${innerRingA}`}
               />
             </path>
-            {!isSpeaking &&(
+            {(conversationState === null ||
+              conversationState === "idle" ||
+              conversationState === "completed" ||
+              conversationState === "declined") && (
               <text
               x="100"
               y="104"
@@ -117,7 +157,12 @@ function App() {
         </button>
       </div>
 
-      {isConnecting && (
+      {koraMessage && (
+        <p className="mt-8 text-center text-lg font-medium text-orange-800">
+          {koraMessage}
+        </p>
+      )}
+      {isConnecting && !isSpeaking && (
         <p className="mt-8 text-center text-sm text-orange-700">
           Kora se prépare...
         </p>
@@ -127,6 +172,27 @@ function App() {
         <p className="mt-8 text-center text-sm text-orange-700">
           Kora vous parle...
         </p>
+      )}
+      {conversationState === "awaiting_consent" &&
+        !isSpeaking &&
+        !isConnecting && (
+          <div className="mt-8 flex gap-4">
+            <button
+              type="button"
+              onClick={() => handleConsent(true)}
+              className="rounded-full bg-orange-500 px-8 py-3 font-semibold text-white transition-colors hover:bg-orange-600"
+            >
+              Oui
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleConsent(false)}
+              className="rounded-full border border-orange-500 px-8 py-3 font-semibold text-orange-700 transition-colors hover:bg-orange-100"
+            >
+              Non
+            </button>
+          </div>
       )}
     </main>
   );
