@@ -20,33 +20,42 @@ function App() {
   
 
   // Fonction pour faire parler Kora
-  const speakMessage = async (message: string) => {
+  const speakMessage = async (
+    message: string,
+    onFinished?: () => void
+    ) => {
+    let audioUrl: string | null = null;
+  
+    const cleanup = () => {
+      if (audioUrl) {
+        URL.revokeObjectURL(audioUrl);
+        audioUrl = null;
+      }
+  
+      koraAudioRef.current = null;
+      setIsSpeaking(false);
+      onFinished?.();
+    };
+  
     try {
+      setIsSpeaking(true);
+  
       const audioBlob = await audioService.synthesize(message);
-      const audioUrl = URL.createObjectURL(audioBlob);
+      audioUrl = URL.createObjectURL(audioBlob);
   
       const koraAudio = new Audio(audioUrl);
       koraAudioRef.current = koraAudio;
   
-      const cleanup = () => {
-        URL.revokeObjectURL(audioUrl);
-        koraAudioRef.current = null;
-        setIsSpeaking(false);
-      };
-  
       koraAudio.onended = cleanup;
-  
       koraAudio.onerror = () => {
-        cleanup();
         console.error("Erreur lors de la lecture de la voix de Kora.");
+        cleanup();
       };
-      setIsConnecting(false)
-      setIsSpeaking(true)
+  
       await koraAudio.play();
-      
     } catch (error) {
       console.error("Impossible de faire parler Kora :", error);
-      setIsSpeaking(false);
+      cleanup();
     }
   };
 
@@ -108,8 +117,12 @@ function App() {
   
       setConversationState(response.state);
       setKoraMessage(response.message);
-  
-      await speakMessage(response.message);
+
+      if (response.state === "declined") {
+        await speakMessage(response.message, resetConversation)
+      } else {
+        await speakMessage(response.message);
+      }
     } catch (error) {
       console.error("Erreur lors de l'envoi du consentement :", error);
       setKoraMessage("Une erreur est survenue. Veuillez réessayer.");
@@ -235,13 +248,56 @@ function App() {
     }
   };
 
+  // Fonction pour confirmer ou recommencer le message
+  const handleConfirmation = async (confirmed: boolean) => {
+    if (!sessionId || isConnecting || isSpeaking) return;
+
+    setIsConnecting(true);
+
+    try {
+      const response = await conversationService.confirmMessage(
+        sessionId,
+        confirmed
+      );
+
+      setConversationState(response.state);
+      setKoraMessage(response.message);
+
+      if (response.state === "completed") {
+        await speakMessage(response.message, resetConversation);
+      } else {
+        await speakMessage(response.message);
+      }
+    } catch (error) {
+      console.error("Erreur lors de la confirmation :", error);
+      setKoraMessage("Une erreur est survenue. Veuillez réessayer.");
+    } finally {
+      setIsConnecting(false);
+    }
+  };
+
+  // Fonction pour remettre les états de la conversation à leur valeur initiale
+  const resetConversation = () => {
+    setSessionId(null);
+    setConversationState(null);
+    setKoraMessage("");
+    setIsRinging(false);
+    setIsConnecting(false);
+    setIsSpeaking(false);
+    setIsRecording(false);
+    audioChunksRef.current = [];
+    mediaRecorderRef.current = null;
+  };
+
   return (
     <main className="flex flex-col min-h-screen items-center justify-center overflow-hidden bg-[#FFF7ED]">
       <div className="doorbell-float w-[min(52vw,20rem,62vh)]">
         <button
           type="button"
           className="doorbell-button block w-full cursor-pointer border-0 bg-transparent p-0 transition-transform active:scale-95"
-          onClick={handleRing}>
+          onClick={handleRing}
+          disabled={isRinging || isConnecting || isSpeaking}
+          >
           <svg
             viewBox="-18 -12 246 228"
             className="block h-auto w-full overflow-visible">
@@ -262,12 +318,12 @@ function App() {
               conversationState === "completed" ||
               conversationState === "declined") && (
               <text
-              x="100"
-              y="104"
-              textAnchor="middle"
-              dominantBaseline="middle"
-              className="pointer-events-none fill-white text-2xl font-bold md:text-3xl">
-              Sonnez ici
+                x="100"
+                y="104"
+                textAnchor="middle"
+                dominantBaseline="middle"
+                className="pointer-events-none fill-white text-2xl font-bold md:text-3xl">
+                Sonnez ici
             </text>
             )}
           </svg>
@@ -340,23 +396,27 @@ function App() {
           </div>
       )}
 
-      {
-        conversationState === "awaiting_confirmation" &&(
-          <div className="mt-8 flex items-center gap-4">
-            <button
-              className="rounded-full bg-orange-500 px-8 py-3 font-semibold text-white transition-colors hover:bg-orange-600"
-              >
-              Oui
-            </button>
+    {conversationState === "awaiting_confirmation" &&
+      !isSpeaking &&
+      !isConnecting && (
+        <div className="mt-8 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => handleConfirmation(true)}
+            className="rounded-full bg-orange-500 px-8 py-3 font-semibold text-white transition-colors hover:bg-orange-600"
+          >
+            Valider
+          </button>
 
-            <button
-              className="rounded-full border border-orange-500 px-8 py-3 font-semibold text-orange-700 transition-colors hover:bg-orange-100"
-              >
-              Non
-            </button>
-          </div>
-        )
-      }
+          <button
+            type="button"
+            onClick={() => handleConfirmation(false)}
+            className="rounded-full border border-orange-500 px-8 py-3 font-semibold text-orange-700 transition-colors hover:bg-orange-100"
+          >
+            Recommencer
+          </button>
+        </div>
+    )}
       
     </main>
   );
