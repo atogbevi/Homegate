@@ -62,7 +62,6 @@ function App() {
   const handleRing = async () => {
     if (isRinging || isConnecting || isSpeaking) return
     setIsRinging(true);
-    setKoraMessage("");
 
     try {
       if (!audioRef.current) {
@@ -77,14 +76,12 @@ function App() {
           
             setSessionId(response.session_id)
             setConversationState(response.state)
-            setKoraMessage(response.message)
           
             // Génération de la voix de Kora
             await speakMessage(response.message)
                     
           } catch (error) {
             console.error("Erreur pendant le démarrage de Kora :", error)
-            setKoraMessage("Une erreur est survenue. Veuillez réessayer.")
             setIsSpeaking(false)
           } finally {
             setIsConnecting(false)
@@ -115,7 +112,6 @@ function App() {
       );
   
       setConversationState(response.state);
-      setKoraMessage(response.message);
 
       if (response.state === "declined") {
         await speakMessage(response.message, resetConversation)
@@ -124,7 +120,6 @@ function App() {
       }
     } catch (error) {
       console.error("Erreur lors de l'envoi du consentement :", error);
-      setKoraMessage("Une erreur est survenue. Veuillez réessayer.");
     } finally {
       setIsConnecting(false);
     }
@@ -139,13 +134,16 @@ function App() {
     if (!sessionId) return;
   
     setIsConnecting(true);
+    setKoraMessage("");
   
     try {
       // 1. Transcription avec Whisper
       const transcription = await audioService.transcribe(audioBlob);
   
       if (!transcription.transcript.trim()) {
-        setKoraMessage("Je n'ai pas réussi à comprendre votre message. Veuillez réessayer.");
+        const message = "Je n'ai pas réussi à comprendre votre message. Veuillez réessayer.";
+        setKoraMessage(message);
+        await speakMessage(message);
         return;
       }
   
@@ -162,17 +160,16 @@ function App() {
       // 3. Résumé préparé par Gemini
       const summary = response.summary.spoken_summary;
   
-      setKoraMessage(summary);
-  
       // 4. Kora prononce le résumé
       await speakMessage(summary);
   
     } catch (error) {
       console.error("Erreur lors du traitement du message :", error);
   
-      setKoraMessage(
-        "Une erreur est survenue lors du traitement de votre message. Veuillez réessayer."
-      );
+      const message =
+        "Une erreur est survenue lors du traitement de votre message. Veuillez réessayer.";
+      setKoraMessage(message);
+      await speakMessage(message);
     } finally {
       setIsConnecting(false);
     }
@@ -212,7 +209,9 @@ function App() {
         setIsRecording(false);
   
         if (audioBlob.size === 0) {
-          setKoraMessage("Aucun audio n'a été enregistré. Veuillez réessayer.");
+          const message = "Aucun audio n'a été enregistré. Veuillez réessayer.";
+          setKoraMessage(message);
+          await speakMessage(message);
           return;
         }
   
@@ -222,19 +221,22 @@ function App() {
       recorder.onerror = () => {
         stream.getTracks().forEach((track) => track.stop());
         setIsRecording(false);
-        setKoraMessage("Une erreur est survenue pendant l'enregistrement.");
+        const message = "Une erreur est survenue pendant l'enregistrement.";
+        setKoraMessage(message);
+        void speakMessage(message);
       };
   
       mediaRecorderRef.current = recorder;
   
       recorder.start(250);
       setIsRecording(true);
-      setKoraMessage("Je vous écoute...");
+      setKoraMessage("");
     } catch (error) {
       console.error("Impossible d'accéder au microphone :", error);
-      setKoraMessage(
-        "Impossible d'accéder au microphone. Vérifiez les autorisations de votre navigateur."
-      );
+      const message =
+        "Impossible d'accéder au microphone. Vérifiez les autorisations de votre navigateur.";
+      setKoraMessage(message);
+      await speakMessage(message);
     }
   };
 
@@ -260,7 +262,6 @@ function App() {
       );
 
       setConversationState(response.state);
-      setKoraMessage(response.message);
 
       if (response.state === "completed") {
         await speakMessage(response.message, resetConversation);
@@ -269,7 +270,6 @@ function App() {
       }
     } catch (error) {
       console.error("Erreur lors de la confirmation :", error);
-      setKoraMessage("Une erreur est survenue. Veuillez réessayer.");
     } finally {
       setIsConnecting(false);
     }
@@ -325,11 +325,10 @@ function App() {
           </button>
         </div>
 
-        {/* {koraMessage && (
-          <p className="mt-8 text-center text-lg font-medium text-orange-800">
-            {koraMessage}
-          </p>
-        )} */}
+        {/* Affiché seulement pour une erreur liée à l'enregistrement audio. */}
+        {koraMessage && (
+          <p className="status-text">{koraMessage}</p>
+        )}
         {isConnecting && !isSpeaking && (
           <p className="status-text">Kora se prépare...</p>
         )}
