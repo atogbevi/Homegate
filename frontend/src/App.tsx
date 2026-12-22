@@ -300,8 +300,8 @@ function App() {
   return (
     <div className="app-shell">
       <header className="app-header flex items-center gap-2">
-        <img src="/logo.png" alt="Homegate" className="w-8 h-8 md:w-10 md:h-10" />
-        <p className="app-logo text-base md:text-lg">
+        <img src="/logo.png" alt="Homegate" className="w-8 h-8" />
+        <p className="app-logo">
           HOME<span>GATE</span>
         </p>
       </header>
