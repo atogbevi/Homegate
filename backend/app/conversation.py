@@ -30,10 +30,11 @@ class Conversation:
         return {
             "state": self.state,
             "message": (
-                "Bonjour, je suis Kora, bienvenue. "
-                "Les occupants de la maison ne sont malheureusement "
-                "pas présents actuellement. Souhaitez-vous leur "
-                "laisser un message ?"
+                "Bonjour, je suis Kora, l'assistant de la maison. Bienvenue. "
+                "Malheureusement, les occupants de la maison ne sont "
+                "pas présents actuellement. Mais vous pouvez "
+                "leur laisser un message. "
+                "Cliquez sur oui pour leur laisser un message ou sur non pour quitter."
             )
         }
     
@@ -96,7 +97,7 @@ class Conversation:
         if confirmed:
             self.state = ConversationState.COMPLETED
             message = (
-                "Ces informations ont bien été enregistrées. "
+                "Super ! Ces informations ont bien été enregistrées. "
                 "Merci beaucoup pour votre visite et à bientôt !"
             )
         else:
