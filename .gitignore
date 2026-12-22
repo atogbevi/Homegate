@@ -5,6 +5,7 @@ backend/*.py[cod]
 
 # Environnement
 backend/.env
+frontend/.env
 
 # Base de données
 backend/*.db

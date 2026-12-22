@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+/* Couleurs et police réutilisables dans toute l'interface. */
+:root {
+  --color-bg: #fff7ed;
+  --color-ink: #431407;
+  --color-muted: #9a6a50;
+  --color-accent: #f97316;
+  --color-accent-hover: #ea580c;
+  --color-accent-soft: #ffedd5;
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-white: #ffffff;
+  --font-sans: "Figtree", sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+/* Page : en-tête en haut, contenu centré, défilement si l'écran est petit. */
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+
+.app-header {
+  padding: 1rem 1.25rem 0.25rem;
+}
+
+.app-logo {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.app-logo span {
+  color: var(--color-accent);
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 0.75rem 1.25rem 1.75rem;
+}
+
+/* Taille de Kora : assez grande sur mobile, sans devenir minuscule si l'écran est bas. */
+.kora-stage {
+  width: min(78vw, 20rem);
+}
+
+.doorbell-float {
+  animation: doorbell-float 8.5s ease-in-out infinite;
+}
+
+.doorbell-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.doorbell-button:disabled {
+  cursor: default;
+}
+
+.doorbell-button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Textes d'état sous Kora. */
+.status-text {
+  margin: 0;
+  max-width: 22rem;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+/* Boutons d'action : texte court, icône, retour à la ligne sur petit écran. */
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  width: min(100%, 24rem);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.85rem;
+  padding: 0.65rem 1.15rem;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-white);
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--color-white);
+  color: var(--color-ink);
+  border-color: var(--color-accent);
+}
+
+.btn-secondary:hover {
+  background: var(--color-accent-soft);
+}
+
+.btn-danger {
+  background: var(--color-danger);
+  color: var(--color-white);
+}
+
+.btn-danger:hover {
+  background: var(--color-danger-hover);
+}
+
+@keyframes doorbell-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@media (min-width: 768px) {
+  .app-header {
+    padding: 1.4rem 2.5rem 0.4rem;
+  }
+
+  .app-logo {
+    font-size: 1.6rem;
+  }
+
+  .kora-stage {
+    width: min(42vw, 24rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doorbell-float {
+    animation: none;
+  }
+}
