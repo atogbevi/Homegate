@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException, UploadFile, Depends, File
 from pathlib import Path
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.conversation import Conversation, ConversationState
 from app.database import engine, Base
@@ -25,6 +26,14 @@ app = FastAPI(
     title="HOMEGATE API",
     description="Smart Visitor Reception System",
     version="0.2.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 Base.metadata.create_all(bind=engine)

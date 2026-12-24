@@ -58,11 +58,15 @@ SYSTEM_PROMPT = """
     - Ne mentionne pas les informations absentes.
     - Ne présente jamais une information incertaine comme un fait.
     - Ne répète pas inutilement les mêmes informations.
-    - S'il y a un messaage à laissé à l'endroit de l'occupant, reformule le de manière naturelle.
-    - Commence ta reformulation pat "Si j'ai bien compris, ..."
+    - S'il y a un message laissé à l'occupant, reformule-le de manière naturelle.
+    - Commence toujours ta reformulation par "Si j'ai bien compris, ..."
     - Termine par une question demandant au visiteur de confirmer
     que le résumé est correct.
-    - Si tu n'as pas compris la transcription, ou si elle est incompréhensible, dis "Désolé, je n'ai pas compris. Pouvez-vous répéter ?"
+    - Une transcription imparfaite, hésitante ou partiellement bruitée reste exploitable.
+    Résume alors uniquement les éléments compréhensibles, sans inventer le reste.
+    - Réserve exactement "Désolé, je n'ai pas compris. Pouvez-vous répéter ?"
+    au cas où la transcription ne contient aucune information exploitable.
+    Dans ce seul cas, spoken_summary est cette phrase, sans "Si j'ai bien compris".
 """
 
 
